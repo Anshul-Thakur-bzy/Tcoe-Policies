@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Beazley Policies — TCoE</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --purple-dark: #3b2278;
+    --purple-mid: #5c35a8;
+    --purple-light: #7b4fc4;
+    --pink: #c054a0;
+    --pink-light: #e07cc0;
+    --bg: #f7f5fb;
+    --surface: #ffffff;
+    --text: #1a1a2e;
+    --text-muted: #6b6880;
+    --border: rgba(92, 53, 168, 0.15);
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 24px 20px 40px;
+  }
+
+  /* ── Header ── */
+  .header {
+    background: linear-gradient(120deg, var(--purple-dark) 0%, var(--purple-mid) 55%, var(--pink) 100%);
+    border-radius: var(--radius);
+    padding: 28px 28px 24px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .header-left h1 { color: #fff; font-size: 22px; font-weight: 600; letter-spacing: -0.3px; }
+  .header-left p { color: rgba(255,255,255,0.72); font-size: 13.5px; margin-top: 4px; }
+  .header-right { display: flex; gap: 8px; flex-wrap: wrap; }
+  .stat-pill {
+    background: rgba(255,255,255,0.15);
+    border: 1px solid rgba(255,255,255,0.25);
+    border-radius: 20px;
+    padding: 5px 14px;
+    color: #fff;
+    font-size: 12.5px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .stat-pill span { opacity: 0.75; font-weight: 400; }
+
+  /* ── Controls ── */
+  .controls {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .search-wrap {
+    flex: 1;
+    min-width: 200px;
+    position: relative;
+  }
+  .search-wrap svg {
+    position: absolute;
+    left: 11px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-muted);
+    pointer-events: none;
+  }
+  .search-wrap input {
+    width: 100%;
+    padding: 9px 12px 9px 36px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-family: inherit;
+    font-size: 14px;
+    background: var(--surface);
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .search-wrap input:focus { border-color: var(--purple-light); }
+  .search-wrap input::placeholder { color: var(--text-muted); }
+
+  .filters { display: flex; gap: 7px; flex-wrap: wrap; }
+  .filter-btn {
+    padding: 7px 15px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .filter-btn:hover { border-color: var(--purple-light); color: var(--purple-mid); background: #f0eafa; }
+  .filter-btn.active { background: var(--purple-mid); color: #fff; border-color: var(--purple-mid); }
+
+  /* ── Grid ── */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 14px;
+  }
+
+  /* ── Card ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 18px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    transition: border-color 0.15s, transform 0.15s;
+    animation: fadeIn 0.25s ease both;
+  }
+  .card:hover { border-color: var(--purple-light); transform: translateY(-2px); }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  .card-top { display: flex; gap: 12px; align-items: flex-start; }
+  .doc-icon {
+    width: 38px; height: 38px; border-radius: var(--radius-sm);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; font-size: 17px; font-weight: 700;
+  }
+  .doc-icon.pdf { background: #fde8e8; color: #b91c1c; }
+  .doc-icon.word { background: #dbeafe; color: #1d4ed8; }
+
+  .card-title {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1.45;
+    flex: 1;
+  }
+  .new-badge {
+    display: inline-block;
+    font-size: 10px;
+    padding: 2px 7px;
+    background: #d1fae5;
+    color: #065f46;
+    border-radius: 10px;
+    font-weight: 600;
+    margin-left: 6px;
+    vertical-align: middle;
+  }
+
+  .card-desc {
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.55;
+  }
+
+  .card-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .cat-badge {
+    font-size: 11.5px;
+    padding: 3px 10px;
+    border-radius: 10px;
+    font-weight: 600;
+  }
+  .cat-qa    { background: #ede9fe; color: #4c1d95; }
+  .cat-risk  { background: #fef3c7; color: #78350f; }
+  .cat-auto  { background: #d1fae5; color: #064e3b; }
+  .cat-nft   { background: #fce7f3; color: #831843; }
+  .cat-sample{ background: #f1f5f9; color: #334155; }
+
+  .updated { font-size: 11.5px; color: var(--text-muted); display: flex; align-items: center; gap: 4px; }
+
+  .card-actions { display: flex; gap: 8px; }
+  .btn-primary {
+    flex: 1;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 8px 14px;
+    border-radius: var(--radius-sm);
+    background: var(--purple-mid);
+    color: #fff;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    border: none;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background 0.15s;
+  }
+  .btn-primary:hover { background: var(--purple-dark); }
+  .btn-secondary {
+    display: flex; align-items: center; justify-content: center; gap: 5px;
+    padding: 8px 12px;
+    border-radius: var(--radius-sm);
+    background: var(--bg);
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn-secondary:hover { background: #ede9fe; color: var(--purple-mid); border-color: var(--purple-light); }
+
+  /* ── Empty state ── */
+  .empty {
+    grid-column: 1/-1;
+    text-align: center;
+    padding: 56px 20px;
+    color: var(--text-muted);
+    font-size: 14px;
+  }
+  .empty svg { display: block; margin: 0 auto 12px; opacity: 0.35; }
+
+  /* ── Result count ── */
+  .result-count { font-size: 13px; color: var(--text-muted); margin-bottom: 14px; }
+  .result-count strong { color: var(--text); }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-left">
+    <h1>Beazley Policies</h1>
+    <p>Test Center of Excellence — Policy Library</p>
+  </div>
+  <div class="header-right" id="stat-pills"></div>
+</header>
+
+<div class="controls">
+  <div class="search-wrap">
+    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+    <input type="text" id="search" placeholder="Search policies…" oninput="render()" />
+  </div>
+  <div class="filters" id="filters"></div>
+</div>
+
+<p class="result-count" id="count"></p>
+<div class="grid" id="grid"></div>
+
+<script>
+const policies = [
+  {
+    title: "Beazley BSS-QA Defect Management Process 4.8",
+    cat: "qa", catLabel: "QA Standards", type: "pdf",
+    desc: "End-to-end defect lifecycle, severity classifications, and resolution workflows for BSS QA teams.",
+    updated: "May 2026", isNew: false,
+    url: "#"
+  },
+  {
+    title: "Beazley BSS-QA Global Test Standard v1.0",
+    cat: "qa", catLabel: "QA Standards", type: "pdf",
+    desc: "Global baseline for test strategy, planning, execution, and sign-off across all BSS projects.",
+    updated: "Apr 2026", isNew: true,
+    url: "#"
+  },
+  {
+    title: "Beazley BSS-IT Risk Based Testing Process",
+    cat: "risk", catLabel: "Risk & Testing", type: "pdf",
+    desc: "Methodology for prioritising test coverage based on business risk and impact assessment.",
+    updated: "Mar 2026", isNew: false,
+    url: "#"
+  },
+  {
+    title: "Beazley BSS-IT Global Test Policy V1.0",
+    cat: "qa", catLabel: "QA Standards", type: "pdf",
+    desc: "Governance policy covering QA obligations, roles, responsibilities, and compliance requirements.",
+    updated: "Feb 2026", isNew: false,
+    url: "#"
+  },
+  {
+    title: "Beazley BSS - IT Test Automation Standard v1.0",
+    cat: "auto", catLabel: "Automation", type: "word",
+    desc: "Standard for selecting, implementing, and maintaining automated test frameworks across IT projects.",
+    updated: "May 2026", isNew: true,
+    url: "#"
+  },
+  {
+    title: "Beazley BSS - IT Enterprise QA NFT Standard v0.10",
+    cat: "nft", catLabel: "NFT Standards", type: "pdf",
+    desc: "Non-functional testing requirements covering performance, security, and accessibility benchmarks.",
+    updated: "Apr 2026", isNew: false,
+    url: "#"
+  },
+  {
+    title: "Sample Programme Status",
+    cat: "sample", catLabel: "Sample Reports", type: "pdf",
+    desc: "Template for communicating programme-level testing progress and key quality metrics to stakeholders.",
+    updated: "Jan 2026", isNew: false,
+    url: "#"
+  },
+  {
+    title: "Sample Finance VS Status",
+    cat: "sample", catLabel: "Sample Reports", type: "pdf",
+    desc: "Status report format for Finance vertical stream testing activities and milestone tracking.",
+    updated: "Jan 2026", isNew: false,
+    url: "#"
+  }
+];
+
+const categories = [
+  { key: "all",    label: "All" },
+  { key: "qa",     label: "QA Standards" },
+  { key: "risk",   label: "Risk & Testing" },
+  { key: "auto",   label: "Automation" },
+  { key: "nft",    label: "NFT Standards" },
+  { key: "sample", label: "Sample Reports" }
+];
+
+let activeFilter = "all";
+
+/* Build filter buttons */
+const filtersEl = document.getElementById("filters");
+categories.forEach(c => {
+  const btn = document.createElement("button");
+  btn.className = "filter-btn" + (c.key === "all" ? " active" : "");
+  btn.textContent = c.label;
+  btn.onclick = () => { activeFilter = c.key; document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active")); btn.classList.add("active"); render(); };
+  filtersEl.appendChild(btn);
+});
+
+/* Build stat pills */
+const catCounts = {};
+policies.forEach(p => { catCounts[p.cat] = (catCounts[p.cat] || 0) + 1; });
+const pillsEl = document.getElementById("stat-pills");
+categories.filter(c => c.key !== "all").forEach(c => {
+  if (!catCounts[c.key]) return;
+  const pill = document.createElement("div");
+  pill.className = "stat-pill";
+  pill.innerHTML = `<span>${c.label} </span>${catCounts[c.key]}`;
+  pillsEl.appendChild(pill);
+});
+
+function catClass(cat) {
+  return { qa:"cat-qa", risk:"cat-risk", auto:"cat-auto", nft:"cat-nft", sample:"cat-sample" }[cat] || "cat-sample";
+}
+
+function render() {
+  const q = document.getElementById("search").value.toLowerCase().trim();
+  const grid = document.getElementById("grid");
+  const countEl = document.getElementById("count");
+
+  const filtered = policies.filter(p => {
+    const matchCat = activeFilter === "all" || p.cat === activeFilter;
+    const matchQ = !q || p.title.toLowerCase().includes(q) || p.desc.toLowerCase().includes(q) || p.catLabel.toLowerCase().includes(q);
+    return matchCat && matchQ;
+  });
+
+  countEl.innerHTML = `Showing <strong>${filtered.length}</strong> of <strong>${policies.length}</strong> documents`;
+
+  if (!filtered.length) {
+    grid.innerHTML = `<div class="empty">
+      <svg width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg>
+      No policies match your search. Try a different keyword or category.
+    </div>`;
+    return;
+  }
+
+  grid.innerHTML = filtered.map((p, i) => `
+    <div class="card" style="animation-delay:${i * 40}ms">
+      <div class="card-top">
+        <div class="doc-icon ${p.type}">${p.type === "pdf" ? "PDF" : "DOC"}</div>
+        <div class="card-title">${p.title}${p.isNew ? '<span class="new-badge">New</span>' : ''}</div>
+      </div>
+      <p class="card-desc">${p.desc}</p>
+      <div class="card-meta">
+        <span class="cat-badge ${catClass(p.cat)}">${p.catLabel}</span>
+        <span class="updated">
+          <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+          ${p.updated}
+        </span>
+      </div>
+      <div class="card-actions">
+        <a class="btn-primary" href="${p.url}" target="_blank">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+          Open document
+        </a>
+        <button class="btn-secondary" onclick="copyLink('${p.url}')">
+          <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          Copy link
+        </button>
+      </div>
+    </div>
+  `).join("");
+}
+
+function copyLink(url) {
+  navigator.clipboard.writeText(url).then(() => {
+    alert("Link copied to clipboard!");
+  }).catch(() => {
+    prompt("Copy this link:", url);
+  });
+}
+
+render();
+</script>
+</body>
+</html>
